@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cardinal System | SAO Game Manager</title>
+    <meta name="description" content="Sword Art Online Aincrad Cardinal System HUD, multi-rank class skill tree, combat tracker, and inventory manager." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css" />
+    <link rel="stylesheet" href="/scripts/extensions/third-party/SAO-Game-Manager/style.css" />
+    <style>
+        :root {
+            --SmartThemeBlurTintColor: rgba(23, 23, 28, 0.96);
+            --SmartThemeBorderColor: rgba(255, 255, 255, 0.12);
+            --SmartThemeQuoteColor: #b8912f;
+            --SmartThemeBodyColor: #dcdcdc;
+            --SmartThemeEmColor: #9ea4b0;
+            --SmartThemeBlurStrength: 10px;
+            --SmartThemeChatTintColor: rgba(18, 19, 24, 0.92);
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            background: radial-gradient(circle at top left, #1d2028 0%, #121318 60%, #0d0e12 100%);
+            color: var(--SmartThemeBodyColor);
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-size: 14px;
+            overflow: hidden;
+        }
+
+        #st_shell {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        #top-bar {
+            height: 44px;
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 14px;
+            background: rgba(15, 16, 20, 0.92);
+            border-bottom: 1px solid var(--SmartThemeBorderColor);
+            z-index: 100;
+        }
+
+        .st_brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+        }
+
+        .st_brand i {
+            color: var(--SmartThemeQuoteColor);
+        }
+
+        .st_top_actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #st_workspace {
+            display: flex;
+            flex: 1 1 auto;
+            min-height: 0;
+            position: relative;
+        }
+
+        #st_settings_sidebar {
+            width: 360px;
+            max-width: 92vw;
+            flex: 0 0 auto;
+            border-right: 1px solid var(--SmartThemeBorderColor);
+            background: rgba(18, 19, 24, 0.94);
+            overflow-y: auto;
+            padding: 12px;
+        }
+
+        #st_settings_sidebar.collapsed {
+            display: none;
+        }
+
+        #st_chat_column {
+            flex: 1 1 auto;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        #chat {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            padding: 18px 20px 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-width: 820px;
+            width: 100%;
+            margin: 0 auto;
+        }
+        @media (min-width: 1180px) {
+            #chat, #send_form {
+                margin-left: clamp(20px, 3vw, 48px);
+                margin-right: auto;
+                max-width: min(740px, calc(100% - 520px));
+            }
+        }
+
+        .mes {
+            background: rgba(28, 30, 38, 0.78);
+            border: 1px solid var(--SmartThemeBorderColor);
+            border-radius: 10px;
+            padding: 12px 14px;
+        }
+
+        .mes[is_user="true"] {
+            background: rgba(36, 40, 52, 0.85);
+            border-color: rgba(184, 145, 47, 0.25);
+        }
+
+        .mes_header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 12px;
+            color: var(--SmartThemeEmColor);
+        }
+
+        .mes_name {
+            font-weight: 600;
+            color: var(--SmartThemeBodyColor);
+        }
+
+        .mes_actions {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .mes_action_btn {
+            cursor: pointer;
+            opacity: 0.65;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+        }
+
+        .mes_action_btn:hover {
+            opacity: 1;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .mes_text {
+            line-height: 1.55;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .mes_files {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .mes_file_container {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 9px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--SmartThemeBorderColor);
+            font-size: 12px;
+        }
+
+        #send_form_wrap {
+            flex: 0 0 auto;
+            padding: 10px 18px 14px;
+            border-top: 1px solid var(--SmartThemeBorderColor);
+            background: rgba(15, 16, 20, 0.9);
+        }
+
+        #send_form {
+            max-width: 920px;
+            margin: 0 auto;
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            background: rgba(28, 30, 38, 0.92);
+            border: 1px solid var(--SmartThemeBorderColor);
+            border-radius: 10px;
+            padding: 8px 10px;
+        }
+
+        #send_textarea {
+            flex: 1 1 auto;
+            min-height: 38px;
+            max-height: 150px;
+            resize: none;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--SmartThemeBodyColor);
+            font: inherit;
+            line-height: 1.4;
+        }
+
+        .interactable, .menu_button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--SmartThemeBorderColor);
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--SmartThemeBodyColor);
+            cursor: pointer;
+            user-select: none;
+            font-size: 12px;
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .interactable:hover, .menu_button:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.22);
+        }
+
+        .menu_button_icon {
+            padding: 6px 8px;
+        }
+
+        .text_pole, select {
+            background: rgba(15, 16, 20, 0.85);
+            color: var(--SmartThemeBodyColor);
+            border: 1px solid var(--SmartThemeBorderColor);
+            border-radius: 6px;
+            padding: 5px 8px;
+            font-size: 12px;
+        }
+
+        .checkbox_label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            margin: 4px 0;
+        }
+
+        .inline-drawer {
+            border: 1px solid var(--SmartThemeBorderColor);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .inline-drawer-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .inline-drawer-content {
+            padding: 8px 10px 10px;
+            border-top: 1px solid var(--SmartThemeBorderColor);
+        }
+
+        .sysHR {
+            border: none;
+            border-top: 1px solid var(--SmartThemeBorderColor);
+            margin: 8px 0;
+        }
+
+        #toast-container {
+            position: fixed;
+            right: 16px;
+            bottom: 16px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .st_toast {
+            pointer-events: auto;
+            min-width: 240px;
+            max-width: 360px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--SmartThemeBorderColor);
+            background: rgba(22, 24, 30, 0.96);
+            color: var(--SmartThemeBodyColor);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+            font-size: 12px;
+        }
+
+        .st_toast_title { font-weight: 600; margin-bottom: 2px; }
+        .st_toast.success { border-left: 3px solid #58d68d; }
+        .st_toast.warning { border-left: 3px solid #ffb84d; }
+        .st_toast.error { border-left: 3px solid #e5484d; }
+        .st_toast.info { border-left: 3px solid #5aa9ff; }
+
+        .st_download_btn {
+            text-decoration: none;
+            border-color: rgba(88, 214, 141, 0.45);
+            background: rgba(88, 214, 141, 0.14);
+            color: #d8ffe8;
+            font-weight: 600;
+        }
+        .st_download_btn:hover {
+            background: rgba(88, 214, 141, 0.24);
+            border-color: rgba(88, 214, 141, 0.7);
+        }
+    </style>
+</head>
+<body>
+    <div id="st_shell">
+        <header id="top-bar">
+            <div class="st_brand">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>CARDINAL SYSTEM · SAO</span>
+            </div>
+            <div class="st_top_actions">
+                <a id="st_download_zip" class="menu_button st_download_btn" href="/download/SAO-Game-Manager-Definitive-Edition.zip" download="SAO-Game-Manager-Definitive-Edition.zip" title="Download SAO Game Manager Definitive Edition (v2.1.4) ZIP for SillyTavern">
+                    <i class="fa-solid fa-file-zipper"></i>&nbsp;Download ZIP
+                </a>
+                <button id="st_toggle_settings" class="menu_button" type="button" title="Toggle Extension Settings Drawer">
+                    <i class="fa-solid fa-sliders"></i>&nbsp;Extension Settings
+                </button>
+                <button id="st_toggle_panel" class="menu_button" type="button" title="Open/Close Game Manager Floating Window">
+                    <i class="fa-solid fa-window-restore"></i>&nbsp;Game Manager
+                </button>
+                <button id="st_reset_demo" class="menu_button" type="button" title="Reset Demo Chat">
+                    <i class="fa-solid fa-rotate-left"></i>&nbsp;Reset Chat
+                </button>
+            </div>
+        </header>
+
+        <div id="st_workspace">
+            <aside id="st_settings_sidebar" class="collapsed">
+                <div id="extensions_settings2"></div>
+            </aside>
+
+            <main id="st_chat_column">
+                <div id="chat"></div>
+                <div id="send_form_wrap">
+                    <form id="send_form" onsubmit="return false;">
+                        <textarea id="send_textarea" rows="1" placeholder="Type a Sword Skill or action (e.g. 'Use Sonic Leap [S21] on The Gleam Eyes' or 'spend 1 SP on [S11]')..."></textarea>
+                        <div id="send_but" class="interactable" role="button" tabindex="0" title="Send action">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </div>
+                    </form>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div id="message_file_template" style="display:none;">
+        <div class="mes_file_container">
+            <i class="fa-solid fa-paperclip"></i>
+            <span class="mes_file_name"></span>
+        </div>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <script src="/vendor/jquery.min.js"></script>
+    <script>
+        // Minimal toastr shim expected by core/debug.js and ui/timeTab.js
+        (function () {
+            function showToast(type, message, title, opts) {
+                const container = document.getElementById("toast-container");
+                if (!container) return;
+                const el = document.createElement("div");
+                el.className = "st_toast " + type;
+                if (title) {
+                    const t = document.createElement("div");
+                    t.className = "st_toast_title";
+                    t.textContent = title;
+                    el.appendChild(t);
+                }
+                const body = document.createElement("div");
+                body.textContent = String(message || "");
+                el.appendChild(body);
+                container.appendChild(el);
+                const ttl = (opts && opts.timeOut) || 3200;
+                setTimeout(() => { el.remove(); }, ttl);
+            }
+            window.toastr = {
+                info: (m, t, o) => showToast("info", m, t, o),
+                success: (m, t, o) => showToast("success", m, t, o),
+                warning: (m, t, o) => showToast("warning", m, t, o),
+                error: (m, t, o) => showToast("error", m, t, o),
+            };
+
+            // SillyTavern inline-drawer toggle behavior
+            $(document).on("click", ".inline-drawer-toggle", function () {
+                const drawer = $(this).closest(".inline-drawer");
+                const content = drawer.children(".inline-drawer-content");
+                const icon = $(this).find(".inline-drawer-icon");
+                const open = content.is(":visible");
+                content.slideToggle(120);
+                icon.toggleClass("down", !open);
+            });
+        })();
+    </script>
+
+    <script type="module">
+        import { runtime } from "/scripts/st-runtime.js";
+        import "/scripts/extensions/third-party/SAO-Game-Manager/index.js";
+
+        const st = runtime.getContext();
+        // Reproduce current SillyTavern startup ordering: the extension module
+        // registers its APP_INITIALIZED listener before the settings UI is
+        // announced as ready.
+        await st.eventSource.emit(st.event_types.APP_INITIALIZED);
+
+        function renderChat() {
+            const chatEl = document.getElementById("chat");
+            chatEl.innerHTML = "";
+            st.chat.forEach((msg, idx) => renderMessage(msg, idx));
+            chatEl.scrollTop = chatEl.scrollHeight;
+        }
+
+        function renderMessage(msg, idx) {
+            const chatEl = document.getElementById("chat");
+            const existing = chatEl.querySelector(`.mes[mesid="${idx}"]`);
+            if (existing) existing.remove();
+
+            const mes = document.createElement("div");
+            mes.className = "mes";
+            mes.setAttribute("mesid", String(idx));
+            mes.setAttribute("is_user", msg.is_user ? "true" : "false");
+
+            const header = document.createElement("div");
+            header.className = "mes_header";
+
+            const name = document.createElement("span");
+            name.className = "mes_name";
+            name.textContent = msg.name || (msg.is_user ? st.name1 : st.name2);
+
+            const actions = document.createElement("div");
+            actions.className = "mes_actions";
+
+            if (!msg.is_user && idx > 0) {
+                const regen = document.createElement("span");
+                regen.className = "mes_action_btn";
+                regen.title = "Swipe / Regenerate reply";
+                regen.innerHTML = '<i class="fa-solid fa-rotate"></i>';
+                regen.onclick = () => swipeMessage(idx);
+                actions.appendChild(regen);
+            }
+
+            if (idx > 0) {
+                const del = document.createElement("span");
+                del.className = "mes_action_btn";
+                del.title = "Delete message";
+                del.innerHTML = '<i class="fa-solid fa-trash"></i>';
+                del.onclick = () => deleteMessage(idx);
+                actions.appendChild(del);
+            }
+
+            header.append(name, actions);
+
+            const block = document.createElement("div");
+            block.className = "mes_block";
+
+            const text = document.createElement("div");
+            text.className = "mes_text";
+            text.textContent = msg.mes || "";
+
+            const files = document.createElement("div");
+            files.className = "mes_files";
+
+            block.append(text, files);
+            mes.append(header, block);
+            chatEl.appendChild(mes);
+            chatEl.scrollTop = chatEl.scrollHeight;
+        }
+
+        window.__stRenderMessage = renderMessage;
+
+        function buildStoryReply(userAction) {
+            const low = runtime.substituteParams("{{gamemaster-low-priority}}");
+            const high = runtime.substituteParams("{{gamemaster-high-priority}}");
+            if (/spend\s+\d+\s*sp/i.test(userAction)) {
+                return "A crisp Cardinal chime resonates overhead as your Skill Tree calibrates and commits the new Sword Skill rank to your NerveGear menu.";
+            }
+            if (/\b(skill\s*tree|v8\.2|v7\.3|world\s*state|status\s*hud)\b/i.test(userAction)) {
+                return [
+                    "The Cardinal menu chimes as your live status and Sword Skill telemetry refresh.",
+                    "",
+                    "### WORLD STATE ###",
+                    "Day 714 · 2024-10-18 · 19:44 AST",
+                    "◆ Aincrad → Floor 74 → Labyrinth → Boss Ante-Chamber",
+                    "Era: SAO-AIN-01 · Lane MAIN · canon baseline",
+                    "Campaign Objective: Defeat The Gleam Eyes and clear Floor 74",
+                    "Identity: Kirito · Lv 14 · XP 480/750 · SP 6 | Solo Beater · Kit: Elucidator (Pow 18) + Blackwyrm Coat",
+                    "Loadout: Sonic Leap ✓ (Pow 16 · MP 2 · CD 2) · Rage Spike ✓ (Pow 12 · MP 0 · CD 1)",
+                    "Condition: HP 320/360 · MP 34/36 · Focused",
+                    "Resources: ¤ 3,420 col · Healing Potion ×3 · Teleport Crystal ×2",
+                    "Party: Asuna (Lambent Light · Vanguard) · Klein (Katana · Vanguard)",
+                    "Threads — Current Scene: Holding the vanguard against The Gleam Eyes. | Open: Coordinate Switch timing",
+                    "***",
+                    "",
+                    "🌳 SKILL TREE · Kirito · Lv 14 · SP 6",
+                    "SWORD [S11] Sword Mastery ●●○ → [S21] Sonic Leap ●○○ → [S31] Vorpal Strike ✗ → [S41] Nova Ascension ✗",
+                    "[S12] Rage Spike ●○○ → [S22] Savage Fulcrum ✗ → [S32] Avalanche ✗ → [S42] Starburst Stream ✗",
+                    "MAGIC [M11] Mana Well ○○○ → [M21] Flame Arrow ✗ → [M31] Burst Element ✗ → [M41] Luminous Lance ✗",
+                    "[M12] Aqua Bind ○○○ → [M22] Ice Arrow ✗ → [M32] Moonlight Mirror ✗ → [M42] Rain of Arrows ✗",
+                ].join("\n");
+            }
+            const hasCombat = /combat|attack|gleam|slash|vorpal|sonic|linear|starburst|eclipse|switch/i.test(high + userAction);
+            const hasTx = /transaction|cor|crystal|pay|buy/i.test(high + userAction);
+            const hasRoll = /roll|critical|success|failure/i.test(high);
+
+            let reply = "";
+            if (hasCombat) {
+                reply = "Azure and crimson Sword Skill trails blaze across the Floor 74 boss chamber as steel crashes against The Gleam Eyes' massive zanbatou. Asuna slips along the flank with Lambent Light poised for a Switch window while Klein steadies his breathing behind a pillar.";
+            } else if (hasTx) {
+                reply = "Cardinal inventory chimes softly as the Cor balance and Healing Crystals update across the party ledger.";
+            } else if (hasRoll) {
+                reply = "Polygonal combat telemetry flashes across your HUD perimeter as the exchange resolves cleanly.";
+            } else {
+                reply = "Cold blue torchlight flickers over the obsidian boss room floor. Your party watches every shift in The Gleam Eyes' stance.";
+            }
+            if (low && low.trim()) {
+                reply += "\n\n(Active Cardinal telemetry is tracked in the Game Manager HUD.)";
+            }
+            return reply;
+        }
+
+        let _sending = false;
+        async function sendAction() {
+            if (_sending) return;
+            const ta = document.getElementById("send_textarea");
+            const text = ta.value.trim();
+            if (!text) return;
+            _sending = true;
+            ta.value = "";
+            try {
+                const userMsg = {
+                    name: st.name1 || "Player",
+                    is_user: true,
+                    is_system: false,
+                    send_date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+                    mes: text,
+                    extra: {},
+                };
+                st.chat.push(userMsg);
+                const userId = st.chat.length - 1;
+                renderMessage(userMsg, userId);
+                await st.eventSource.emit(st.event_types.MESSAGE_SENT, userId);
+                await st.eventSource.emit(st.event_types.USER_MESSAGE_RENDERED, userId);
+
+                let aborted = false;
+                await st.eventSource.emit(st.event_types.GENERATION_AFTER_COMMANDS, "normal", {}, false);
+
+                const promptChat = st.chat.map(m => ({ ...m }));
+                if (typeof globalThis.gmInterceptor === "function") {
+                    await globalThis.gmInterceptor(promptChat, 4096, (flag) => { if (flag) aborted = true; }, "normal");
+                }
+
+                if (!aborted) {
+                    const replyText = buildStoryReply(text);
+                    const aiMsg = {
+                        name: st.name2 || "Narrator",
+                        is_user: false,
+                        is_system: false,
+                        send_date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+                        mes: replyText,
+                        swipe_id: 0,
+                        swipes: [replyText],
+                        extra: {},
+                    };
+                    st.chat.push(aiMsg);
+                    const aiId = st.chat.length - 1;
+                    renderMessage(aiMsg, aiId);
+                    await st.eventSource.emit(st.event_types.MESSAGE_RECEIVED, aiId, "normal");
+                    await st.eventSource.emit(st.event_types.CHARACTER_MESSAGE_RENDERED, aiId, "normal");
+                }
+
+                st.saveChat();
+                await st.eventSource.emit(st.event_types.GENERATION_ENDED);
+            } finally {
+                _sending = false;
+            }
+        }
+
+        async function swipeMessage(idx) {
+            if (_sending || idx !== st.chat.length - 1) return;
+            _sending = true;
+            try {
+                const msg = st.chat[idx];
+                const lastUser = [...st.chat].reverse().find(m => m.is_user);
+                await st.eventSource.emit(st.event_types.GENERATION_AFTER_COMMANDS, "swipe", {}, false);
+                const newText = buildStoryReply(lastUser?.mes || "");
+                msg.swipes = msg.swipes || [msg.mes];
+                msg.swipes.push(newText);
+                msg.swipe_id = msg.swipes.length - 1;
+                msg.mes = newText;
+                renderMessage(msg, idx);
+                await st.eventSource.emit(st.event_types.MESSAGE_RECEIVED, idx, "swipe");
+                await st.eventSource.emit(st.event_types.SWIPED, idx);
+                st.saveChat();
+            } finally {
+                _sending = false;
+            }
+        }
+
+        async function deleteMessage(idx) {
+            if (idx <= 0 || idx >= st.chat.length) return;
+            st.chat.splice(idx);
+            renderChat();
+            await st.eventSource.emit(st.event_types.MESSAGE_DELETED);
+            st.saveChat();
+        }
+
+        document.getElementById("send_but").addEventListener("click", sendAction);
+        document.getElementById("send_textarea").addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                sendAction();
+            }
+        });
+
+        document.getElementById("st_toggle_settings").addEventListener("click", () => {
+            document.getElementById("st_settings_sidebar").classList.toggle("collapsed");
+        });
+
+        document.getElementById("st_toggle_panel").addEventListener("click", () => {
+            const win = document.getElementById("gm_floating_window");
+            if (!win) return;
+            if (getComputedStyle(win).display === "none") {
+                document.getElementById("gm_open_panel")?.click();
+            } else {
+                document.getElementById("gm_btn_close")?.click();
+            }
+        });
+
+        document.getElementById("st_reset_demo").addEventListener("click", async () => {
+            st.resetDemoChat();
+            renderChat();
+            await st.eventSource.emit(st.event_types.CHAT_CHANGED);
+        });
+
+        document.getElementById("st_download_zip").addEventListener("click", async (e) => {
+            e.preventDefault();
+            const btn = e.currentTarget;
+            if (btn.dataset.downloading === "1") return;
+            btn.dataset.downloading = "1";
+            try {
+                const res = await fetch("/download/SAO-Game-Manager-Definitive-Edition.zip");
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "SAO-Game-Manager-Definitive-Edition.zip";
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 4000);
+                window.toastr?.success("Downloading SAO-Game-Manager-Definitive-Edition.zip", "Extension Package");
+            } catch (err) {
+                window.toastr?.warning("Using direct download link...", "Extension Package");
+                window.location.href = "/download/SAO-Game-Manager-Definitive-Edition.zip";
+            } finally {
+                delete btn.dataset.downloading;
+            }
+        });
+
+        // Initial render and emit CHAT_CHANGED once extension jQuery startup completes
+        $(() => {
+            renderChat();
+            setTimeout(() => {
+                st.eventSource.emit(st.event_types.CHAT_CHANGED).catch(() => {});
+            }, 80);
+        });
+    </script>
+</body>
+</html>

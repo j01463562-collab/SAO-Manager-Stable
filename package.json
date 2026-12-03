@@ -1,0 +1,20 @@
+{
+    "name": "sao-game-manager",
+    "version": "2.2.0",
+    "description": "SAO Game Manager Definitive Edition \u2014 SillyTavern persistent world-state ledger, SAO Living World v8.2.0 HUD adapter, Cardinal Quick Battle engine, and Quest/Cast/History suite.",
+    "type": "module",
+    "main": "server.js",
+    "scripts": {
+        "dev": "node server.js",
+        "start": "node server.js",
+        "build": "node --check server.js && node --check index.js && node --check core/uiMount.js && node --check core/uiStartup.js && node --check core/uiTemplate.js && node --check core/injection.js && node --check ui/mainPanel.js",
+        "lint": "node --check server.js && node --check index.js && node --check core/stateManager.js && node --check core/stCompat.js && node --check core/uiStartup.js && node --check inject/preTurn.js && node --check inject/postTurn.js && node --check ui/mainPanel.js && node --check ui/saoSettingsDiagView.js",
+        "test": "node --test core/*.test.js core/saoCombat/*.test.js core/adapters/sao82/*.test.js core/prompt/*.test.js core/uiMount.test.js core/importIntegrity.test.js core/uiPackage.test.js core/stImportPaths.test.js core/uiTemplate.test.js",
+        "validate:card": "node tools/validate-sao82-card.js"
+    },
+    "dependencies": {
+        "@fortawesome/fontawesome-free": "^6.7.2",
+        "express": "^4.21.2",
+        "jquery": "^3.7.1"
+    }
+}

@@ -1,0 +1,12 @@
+{
+    "display_name": "SAO Game Manager \u2014 Definitive Edition",
+    "loading_order": 10,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "style.css",
+    "generate_interceptor": "gmInterceptor",
+    "author": "closuretxt; j01463562-collab (SAO Definitive Edition)",
+    "version": "2.2.0",
+    "homePage": "https://github.com/j01463562-collab/SAO-Game-Manager"
+}
