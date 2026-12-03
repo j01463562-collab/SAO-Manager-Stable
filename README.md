@@ -41,7 +41,7 @@ A persistent world-state ledger, deterministic HUD synchronizer, Quest/Inventory
 1. Open SillyTavern → **Extensions** (boxes icon) → **Install Extension**.
 2. Paste:
    ```text
-   https://github.com/j01463562-collab/SAO-Game-Manager
+   https://github.com/j01463562-collab/SAO-Manager-Stable.git
    ```
 3. Click **Install for me** and reload SillyTavern.
 
